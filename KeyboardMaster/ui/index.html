@@ -24,66 +24,66 @@
   --title:"Source Serif 4","Noto Serif SC","Source Han Serif SC","Songti SC","Microsoft YaHei UI",serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--serif);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 var(--serif);
+  font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased;user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.app{max-width:1260px;margin:0 auto;padding:22px 36px 32px;display:flex;flex-direction:column;gap:18px}
+.app{height:100vh;max-width:1240px;margin:0 auto;padding:16px 28px 22px;display:flex;flex-direction:column;gap:14px}
 
-/* header */
-header{display:flex;align-items:center;justify-content:space-between;height:42px}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{width:38px;height:38px;display:block;flex:none}
-.logo img{width:100%;height:100%;display:block}
-.brand h1{font-family:var(--title);font-size:22px;font-weight:600;letter-spacing:-.01em}
-.right{display:flex;align-items:center;gap:18px}
-.live{display:flex;align-items:center;gap:8px;color:var(--ink-2);font-size:15px;font-weight:500}
+/* header / integrated frameless drag bar */
+header{display:flex;align-items:center;gap:14px;height:38px;flex:none}
+.brand{display:flex;align-items:center;gap:11px;flex:none}
+.logo{width:34px;height:34px;display:block;flex:none}
+.logo img{width:100%;height:100%;display:block;-webkit-user-drag:none}
+.brand h1{font-family:var(--title);font-size:21px;font-weight:600;letter-spacing:-.01em}
+.drag-fill{flex:1;align-self:stretch}
+.right{display:flex;align-items:center;gap:14px;flex:none}
+.live{display:flex;align-items:center;gap:7px;color:var(--ink-2);font-size:14.5px;font-weight:500}
 .live i{width:7px;height:7px;border-radius:50%;background:#7DB083;box-shadow:0 0 0 3px rgba(125,176,131,.2)}
 .live.demo i{background:var(--muted);box-shadow:0 0 0 3px rgba(156,150,138,.18)}
 
 .picker{position:relative}
-.pill{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 18px;border-radius:999px;background:var(--card);
-  font-size:16px;font-weight:600;box-shadow:0 1px 2px rgba(74,52,30,.06),0 0 0 1px rgba(31,29,26,.06)}
+.pill{display:flex;align-items:center;gap:7px;height:34px;padding:0 12px 0 15px;border-radius:999px;background:var(--card);
+  font-size:15px;font-weight:600;box-shadow:0 1px 2px rgba(74,52,30,.06),0 0 0 1px rgba(31,29,26,.06)}
 .pill:hover{box-shadow:0 1px 2px rgba(74,52,30,.08),0 0 0 1px rgba(31,29,26,.12)}
 .pill svg{transition:transform .2s}
 .picker.open .pill svg{transform:rotate(180deg)}
-.menu{position:absolute;right:0;top:46px;min-width:146px;padding:6px;border-radius:14px;background:var(--card);z-index:20;
+.menu{position:absolute;right:0;top:42px;min-width:140px;padding:6px;border-radius:14px;background:var(--card);z-index:20;
   box-shadow:0 0 0 1px rgba(31,29,26,.05),0 16px 36px -10px rgba(74,52,30,.22);
   opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s}
 .picker.open .menu{opacity:1;transform:none;pointer-events:auto}
-.menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:9px;font-size:16px;font-weight:500}
+.menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:9px;font-size:15px;font-weight:500}
 .menu button:hover{background:var(--bg)}
 .menu button.on{color:var(--accent-deep);font-weight:600}
 .menu button.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
 
-/* cards */
-.card{background:var(--card);border-radius:22px;padding:24px 30px 24px;
-  box-shadow:0 1px 2px rgba(74,52,30,.04),0 14px 34px -14px rgba(74,52,30,.12)}
-.head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:22px}
-.title{font-family:var(--title);font-size:22px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;height:30px}
-.sub{color:var(--muted);font-size:15px;font-weight:500;margin-top:3px}
-.stats{display:flex;gap:44px}
-.stat{text-align:right}
-.stat b{display:block;font-size:31px;line-height:1.1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
-.stat span{color:var(--muted);font-size:14px;font-weight:500}
+/* minimal integrated window controls (visible only inside native frameless window) */
+.win-ctrl{display:none;align-items:center;gap:4px;margin-left:4px;padding-left:10px;border-left:1px solid rgba(31,29,26,.09)}
+body.native .win-ctrl{display:flex}
+.wbtn{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--ink-2);transition:background .15s,color .15s}
+.wbtn:hover{background:rgba(31,29,26,.07);color:var(--ink)}
+.wbtn.close:hover{background:var(--accent);color:#fff}
 
-.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 12px;border-radius:999px;
-  background:var(--accent-soft);color:var(--accent-deep);font-size:15px;font-weight:600}
+/* cards */
+.card{background:var(--card);border-radius:20px;padding:18px 26px 20px;
+  box-shadow:0 1px 2px rgba(74,52,30,.04),0 14px 34px -14px rgba(74,52,30,.10)}
+.card.kb{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.card.ov{flex:0 0 auto}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:14px;flex:none}
+.title{font-family:var(--title);font-size:21px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;height:28px}
+.sub{color:var(--muted);font-size:14.5px;font-weight:500;margin-top:2px}
+.stats{display:flex;gap:40px}
+.stat{text-align:right}
+.stat b{display:block;font-size:29px;line-height:1.1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
+.stat span{color:var(--muted);font-size:13.5px;font-weight:500}
+
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 12px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent-deep);font-size:14.5px;font-weight:600}
 .chip svg{opacity:.7}
 .chip:hover svg{opacity:1}
 
-/* calendar */
-.cal{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:8px}
-.months{grid-column:2;display:grid;grid-template-columns:repeat(53,minmax(0,1fr));gap:4px;height:24px;font-size:14px;font-weight:500;color:var(--muted)}
-.months span{white-space:nowrap}
-.wdays{display:grid;grid-template-rows:repeat(7,1fr);gap:4px;font-size:14px;font-weight:500;color:var(--muted)}
-.wdays span{display:flex;align-items:center}
-.grid{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
-.day{aspect-ratio:1;border-radius:4px;background:var(--empty);transition:transform .12s}
-.day.future{visibility:hidden}
-.day:not(.future):hover{transform:scale(1.25)}
-
-/* keyboard */
-.board-wrap{display:flex;justify-content:center}
-.plate{background:var(--plate);border-radius:calc(var(--u)*.32);padding:calc(var(--u)*.22)}
+/* keyboard (top, fills remaining height cleanly without ever scrolling) */
+.board-wrap{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+.plate{background:var(--plate);border-radius:calc(var(--u)*.32);padding:calc(var(--u)*.20)}
 .board{position:relative;width:calc(var(--u)*var(--w));height:calc(var(--u)*var(--h))}
 .key{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*.04);
   border-radius:calc(var(--u)*.14);background:var(--c,var(--empty));color:var(--tc,var(--muted));
@@ -101,6 +101,17 @@ header{display:flex;align-items:center;justify-content:space-between;height:42px
   box-shadow:inset 0 calc(var(--u)*-.06) 0 rgba(70,40,15,.14),0 calc(var(--u)*.18) calc(var(--u)*.36) calc(var(--u)*-.06) rgba(150,70,30,.42)}
 .key.sel .n{display:block}
 
+/* calendar (bottom, all 7 days Mon-Sun) */
+.cal{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:10px}
+.months{grid-column:2;display:grid;grid-template-columns:repeat(53,minmax(0,1fr));gap:4px;height:21px;font-size:13px;font-weight:500;color:var(--muted)}
+.months span{white-space:nowrap}
+.wdays{display:grid;grid-template-rows:repeat(7,1fr);gap:4px;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:-.01em}
+.wdays span{display:flex;align-items:center;line-height:1}
+.grid{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.day{aspect-ratio:1;border-radius:4px;background:var(--empty);transition:transform .12s}
+.day.future{visibility:hidden}
+.day:not(.future):hover{transform:scale(1.25)}
+
 .tip{position:fixed;z-index:50;pointer-events:none;display:flex;align-items:center;gap:10px;padding:10px 15px;border-radius:12px;
   background:var(--ink);color:#fff;font-size:16px;font-weight:600;white-space:nowrap;line-height:1.2;
   box-shadow:0 10px 24px -8px rgba(31,29,26,.45);
@@ -116,10 +127,11 @@ header{display:flex;align-items:center;justify-content:space-between;height:42px
 <body>
 <div class="app">
   <header>
-    <div class="brand">
+    <div class="brand pywebview-drag-region">
       <div class="logo"><img src="icon.png" alt=""></div>
       <h1>KeyboardMaster</h1>
     </div>
+    <div class="drag-fill pywebview-drag-region"></div>
     <div class="right">
       <div class="live" id="live"><i></i><span>记录中</span></div>
       <div class="picker" id="picker">
@@ -128,29 +140,18 @@ header{display:flex;align-items:center;justify-content:space-between;height:42px
         </button>
         <div class="menu" id="menu"></div>
       </div>
+      <div class="win-ctrl">
+        <button class="wbtn" id="btnMin" title="最小化">
+          <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 6h8"/></svg>
+        </button>
+        <button class="wbtn close" id="btnClose" title="关闭窗口（后台继续统计）">
+          <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
-  <section class="card">
-    <div class="head">
-      <div>
-        <div class="title">总览 <span id="keyChip"></span></div>
-        <div class="sub" id="ovSub">过去一年 · 全部按键</div>
-      </div>
-      <div class="stats">
-        <div class="stat"><b id="sTotal">0</b><span>累计</span></div>
-        <div class="stat"><b id="sAvg">0</b><span>日均</span></div>
-        <div class="stat"><b id="sMax">0</b><span>最高单日</span></div>
-      </div>
-    </div>
-    <div class="cal">
-      <div class="months" id="months"></div>
-      <div class="wdays"><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span></span></div>
-      <div class="grid" id="grid"></div>
-    </div>
-  </section>
-
-  <section class="card" id="kbCard">
+  <section class="card kb" id="kbCard">
     <div class="head">
       <div>
         <div class="title">键盘热力</div>
@@ -165,11 +166,39 @@ header{display:flex;align-items:center;justify-content:space-between;height:42px
       <div class="plate"><div class="board" id="board"></div></div>
     </div>
   </section>
+
+  <section class="card ov">
+    <div class="head">
+      <div>
+        <div class="title">总览 <span id="keyChip"></span></div>
+        <div class="sub" id="ovSub">过去一年 · 每日按键总次数</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="sTotal">0</b><span>累计</span></div>
+        <div class="stat"><b id="sAvg">0</b><span>日均</span></div>
+        <div class="stat"><b id="sMax">0</b><span>最高单日</span></div>
+      </div>
+    </div>
+    <div class="cal">
+      <div class="months" id="months"></div>
+      <div class="wdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
 </div>
 <div class="tip" id="tip"></div>
 
 <script>
 "use strict";
+/* ---------- native window chrome integration ---------- */
+function initNativeChrome() {
+  if (!window.pywebview) return;
+  document.body.classList.add("native");
+  $("btnMin").onclick = () => window.pywebview.api.minimize();
+  $("btnClose").onclick = () => window.pywebview.api.close();
+}
+window.addEventListener("pywebviewready", initNativeChrome);
+
 /* ---------- key codes ---------- */
 const VK = {Esc:27,"`":192,"-":189,"=":187,"[":219,"]":221,"\\":220,";":186,"'":222,",":188,".":190,"/":191,
   Tab:9,Caps:20,Enter:13,Backspace:8,LShift:160,RShift:161,LCtrl:162,RCtrl:163,LAlt:164,RAlt:165,LWin:91,RWin:92,
@@ -255,10 +284,11 @@ const fmt = n => n.toLocaleString("en-US");
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const parseIso = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const WD = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayText = d => `${d.getMonth() + 1}月${d.getDate()}日 ${WD[d.getDay()]}`;
 
 /* ---------- state ---------- */
-const state = {days: {}, today: iso(new Date()), layout: localStorage.getItem("km.layout") || "68", day: null, key: null, live: false};
+const state = {days: {}, today: iso(new Date()), layout: localStorage.getItem("km.layout") || "68", key: null, live: false};
 let layout = null, keyEls = new Map(), cells = [];
 
 /* ---------- tooltip ---------- */
@@ -305,9 +335,13 @@ function buildBoard() {
 }
 function sizeBoard() {
   if (!layout) return;
-  const avail = $("boardWrap").clientWidth;
-  const u = Math.min(60, avail / (layout.W + .44));
-  $("boardWrap").style.setProperty("--u", u.toFixed(2) + "px");
+  const wrap = $("boardWrap");
+  const availW = wrap.clientWidth;
+  const availH = wrap.clientHeight;
+  const uW = availW / (layout.W + .42);
+  const uH = availH > 0 ? availH / (layout.H + .42) : 60;
+  const u = Math.max(24, Math.min(58, uW, uH));
+  wrap.style.setProperty("--u", u.toFixed(2) + "px");
 }
 $("board").addEventListener("click", e => {
   const el = e.target.closest(".key"); if (!el || el.classList.contains("fn")) return;
@@ -344,7 +378,7 @@ function paintBoard() {
   }
   $("board").classList.toggle("has-sel", !!state.key);
   const d = parseIso(selDay());
-  $("kbSub").textContent = dayText(d) + (selDay() === state.today ? " · 今天" : "");
+  $("kbSub").textContent = dayText(d) + " · 今天";
   $("kTotal").textContent = fmt(total);
   $("kTop").textContent = top ? (label(top.id) || "空格") : "—";
 }
@@ -364,7 +398,7 @@ function buildCalendar() {
     grid.appendChild(el); cells.push(el);
     if (i % 7 === 0 && d.getMonth() !== lastMonth) {
       const col = i / 7;
-      if (col < 51) months += `<span style="grid-column:${col + 1}">${d.getMonth() + 1}月</span>`;
+      if (col < 51) months += `<span style="grid-column:${col + 1}">${MONTHS[d.getMonth()]}</span>`;
       lastMonth = d.getMonth();
     }
   }
@@ -377,7 +411,6 @@ function valueOf(dayKey) {
 function paintCalendar() {
   let max = 0, sum = 0, active = 0;
   const vals = cells.map(el => { const v = el.classList.contains("future") ? 0 : valueOf(el.dataset.d); if (v) { max = Math.max(max, v); sum += v; active++; } return v; });
-  // quartiles of active days, like GitHub: every colour level is actually used
   const sorted = vals.filter(Boolean).sort((a, b) => a - b);
   const q = [.25, .5, .75].map(p => sorted[Math.floor(p * (sorted.length - 1))] || 0);
   cells.forEach((el, i) => {
@@ -442,8 +475,10 @@ async function load(first) {
 }
 
 (async () => {
+  initNativeChrome();
   await load(true);
-  const h = new URLSearchParams(location.hash.slice(1));   // preview helpers: #layout=104&key=E
+  const h = new URLSearchParams(location.hash.slice(1));   // preview helpers: #layout=104&key=E&native=1
+  if (h.get("native")) document.body.classList.add("native");
   if (LAYOUTS[h.get("layout")]) state.layout = h.get("layout");
   if (h.get("key")) state.key = h.get("key");
   renderMenu(); buildCalendar(); buildBoard(); paint();

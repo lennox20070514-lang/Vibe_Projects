@@ -30,10 +30,12 @@ URL = f"http://{HOST}:{PORT}/"
 # Everything lives next to the program (works for the script now and a packaged exe later).
 FROZEN = getattr(sys, "frozen", False)
 APP_DIR = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
-UI_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR)) / "ui"  # bundled inside the exe when packaged
+BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR))
+UI_DIR = BUNDLE_DIR / "ui"  # bundled inside the exe when packaged
+ICON_FILE = BUNDLE_DIR / "assets" / "icon.ico"
 DATA_FILE = APP_DIR / "data" / "stats.json"
 LEGACY_FILE = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / APP / "stats.json"
-WINDOW_PROFILE = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / APP / "window"  # Edge cache, not stats
+WINDOW_PROFILE = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / APP / "webview"  # WebView2 cache, not stats
 LAYOUTS = {"61", "68", "84", "87", "104"}
 FLUSH_SECONDS = 15
 STATIC = {"/": "index.html", "/index.html": "index.html",
@@ -277,23 +279,19 @@ def focus_existing_window() -> bool:
     user32.EnumWindows.argtypes = [enum_proc, wintypes.LPARAM]
     user32.IsWindowVisible.argtypes = [wintypes.HWND]
     user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
-    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     user32.IsIconic.argtypes = [wintypes.HWND]
     user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
     user32.SetForegroundWindow.argtypes = [wintypes.HWND]
     found: list[int] = []
     title_buf = ctypes.create_unicode_buffer(128)
-    class_buf = ctypes.create_unicode_buffer(64)
 
     def cb(hwnd, _lp):
         if user32.IsWindowVisible(hwnd):
-            user32.GetClassNameW(hwnd, class_buf, 64)
-            if class_buf.value == "Chrome_WidgetWin_1":
-                user32.GetWindowTextW(hwnd, title_buf, 128)
-                t = title_buf.value
-                if t == APP or t.startswith(APP + " - "):
-                    found.append(hwnd)
-                    return False
+            user32.GetWindowTextW(hwnd, title_buf, 128)
+            t = title_buf.value
+            if t == APP or t.startswith(APP + " - "):
+                found.append(hwnd)
+                return False
         return True
 
     user32.EnumWindows(enum_proc(cb), 0)
@@ -306,19 +304,84 @@ def focus_existing_window() -> bool:
     return True
 
 
+def style_frameless_hwnd(hwnd: int) -> None:
+    """Apply Windows 11 native rounded corners and remove harsh dark outline."""
+    try:
+        dwm = ctypes.WinDLL("dwmapi")
+        dwm.DwmSetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+        # DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2
+        val = ctypes.c_int(2)
+        dwm.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(val), 4)
+        # DWMWA_BORDER_COLOR = 34, DWMWA_COLOR_NONE = 0xFFFFFFFE (removes dark frame outline)
+        none_color = ctypes.c_uint(0xFFFFFFFE)
+        dwm.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(none_color), 4)
+    except Exception:
+        pass
+
+
+def run_ui() -> None:
+    """Open a clean native frameless WebView2 window (falls back to Edge if pywebview absent)."""
+    if focus_existing_window():
+        return
+    try:
+        import webview  # type: ignore
+    except ImportError:
+        for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"), os.environ.get("LOCALAPPDATA")):
+            exe = Path(base or "") / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+            if base and exe.exists():
+                subprocess.Popen([
+                    str(exe), f"--app={URL}", f"--user-data-dir={WINDOW_PROFILE}",
+                    "--window-size=1160,780", "--no-first-run", "--no-default-browser-check",
+                    "--disable-extensions", "--disable-background-mode", "--new-window",
+                ])
+                return
+        webbrowser.open(URL)
+        return
+
+    holder: list = []
+
+    class WindowApi:
+        def minimize(self) -> None:
+            if holder:
+                holder[0].minimize()
+
+        def close(self) -> None:
+            if holder:
+                holder[0].destroy()
+
+    win = webview.create_window(
+        APP,
+        URL,
+        js_api=WindowApi(),
+        width=1160,
+        height=780,
+        min_size=(980, 680),
+        resizable=True,
+        frameless=True,
+        easy_drag=False,
+        shadow=True,
+        background_color="#F4F1EA",
+    )
+    holder.append(win)
+
+    def on_shown() -> None:
+        try:
+            hwnd = int(win.native.Handle.ToInt64())
+            style_frameless_hwnd(hwnd)
+        except Exception:
+            pass
+
+    win.events.shown += on_shown
+    WINDOW_PROFILE.mkdir(parents=True, exist_ok=True)
+    icon_arg = str(ICON_FILE) if ICON_FILE.exists() else None
+    webview.start(gui="edgechromium", private_mode=False, storage_path=str(WINDOW_PROFILE), icon=icon_arg)
+
+
 def open_window() -> None:
     if focus_existing_window():
         return
-    for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"), os.environ.get("LOCALAPPDATA")):
-        exe = Path(base or "") / "Microsoft" / "Edge" / "Application" / "msedge.exe"
-        if base and exe.exists():
-            subprocess.Popen([
-                str(exe), f"--app={URL}", f"--user-data-dir={WINDOW_PROFILE}",
-                "--window-size=1260,900", "--no-first-run", "--no-default-browser-check",
-                "--disable-extensions", "--disable-background-mode", "--new-window",
-            ])
-            return
-    webbrowser.open(URL)
+    cmd = [str(Path(sys.executable).resolve()), "--ui"] if FROZEN else [sys.executable, str(Path(__file__).resolve()), "--ui"]
+    subprocess.Popen(cmd)
 
 
 def set_autostart(enabled: bool) -> None:
@@ -345,6 +408,9 @@ def main(argv: list[str]) -> None:
     if "--no-autostart" in argv:
         set_autostart(False)
         return
+    if "--ui" in argv:
+        run_ui()
+        return
     if "--quit" in argv:
         try:
             urllib.request.urlopen(urllib.request.Request(URL + "api/quit", method="POST"), timeout=2)
@@ -355,9 +421,9 @@ def main(argv: list[str]) -> None:
     background = "--background" in argv
     try:
         server = Server((HOST, PORT), Handler)
-    except OSError:  # already running: just show the window
+    except OSError:  # already running: just show the window directly
         if not background:
-            open_window()
+            run_ui()
         return
 
     set_autostart(True)
