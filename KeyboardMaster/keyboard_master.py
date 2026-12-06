@@ -33,9 +33,8 @@ APP_DIR = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).re
 BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR))
 UI_DIR = BUNDLE_DIR / "ui"  # bundled inside the exe when packaged
 ICON_FILE = BUNDLE_DIR / "assets" / "icon.ico"
-DATA_FILE = APP_DIR / "data" / "stats.json"
-LEGACY_FILE = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / APP / "stats.json"
-WINDOW_PROFILE = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / APP / "webview"  # WebView2 cache, not stats
+USER_DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / APP
+WINDOW_PROFILE = USER_DATA_DIR / "webview"  # WebView2 cache, not stats
 LAYOUTS = {"61", "68", "84", "87", "104"}
 FLUSH_SECONDS = 15
 STATIC = {"/": "index.html", "/index.html": "index.html",
@@ -44,23 +43,30 @@ STATIC = {"/": "index.html", "/index.html": "index.html",
 MIME = {".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png"}
 
 
+def resolve_data_file(app_dir: Path = APP_DIR, user_dir: Path = USER_DATA_DIR) -> Path:
+    """Use portable ./data/stats.json when a sibling data folder exists; otherwise %LOCALAPPDATA%."""
+    portable = app_dir / "data"
+    return (portable / "stats.json") if portable.is_dir() else (user_dir / "stats.json")
+
+
+DATA_FILE = resolve_data_file()
+
+
 class Store:
     """Per-day totals and per-virtual-key counters, nothing else."""
 
-    def __init__(self) -> None:
-        self.path = DATA_FILE
+    def __init__(self, path: Path | None = None) -> None:
+        self.path = path or DATA_FILE
         self.lock = threading.Lock()
         self.days: dict[str, dict] = {}
         self.layout = "68"
         self.dirty = False
-        source = self.path if self.path.exists() else LEGACY_FILE
         try:
-            data = json.loads(source.read_text("utf-8"))
+            data = json.loads(self.path.read_text("utf-8"))
             if isinstance(data.get("days"), dict):
                 self.days = data["days"]
             if str(data.get("layout")) in LAYOUTS:
                 self.layout = str(data["layout"])
-            self.dirty = source != self.path  # migrate old data next to the program
         except (OSError, ValueError, AttributeError):
             pass
 

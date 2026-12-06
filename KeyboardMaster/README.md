@@ -6,7 +6,7 @@
 
 ### 直接运行 exe
 
-运行打包后的 `dist\KeyboardMaster.exe`（可单独复制到任意文件夹，数据会保存在同级 `data\stats.json`）：
+运行打包后的 `dist\KeyboardMaster.exe`（可单独放到任意目录双击使用；首次运行如遇到 Windows SmartScreen 提示，点「更多信息 → 仍要运行」即可）：
 
 ```powershell
 .\KeyboardMaster.exe               # 启动后台统计并打开界面；已在运行时只打开界面
@@ -36,8 +36,10 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 - 使用 Windows Raw Input (`RIDEV_INPUTSINK`) 被动接收硬件按键事件，零输入延迟，过滤软件模拟按键。
 - 只保存「每天每个按键被按下的次数」和每日总次数；**不记录**输入内容、按键顺序、时间戳或窗口信息。
-- 数据保存在程序同级目录的 `data\stats.json`（一年仅几十 KB），每 15 秒及退出时写入。
-- 界面仅通过本机 `127.0.0.1:47816` 提供，不联网；Edge 应用窗口缓存位于 `%LOCALAPPDATA%\KeyboardMaster\window`（不含统计数据）。
+- 数据存储支持双模式自动识别（一年仅几十 KB，每 15 秒及退出时写入）：
+  - **默认模式**：保存在 `%LOCALAPPDATA%\KeyboardMaster\stats.json`，移动或更新 exe 不会丢数据，也不会在桌面产生额外文件夹。
+  - **便携模式**：在 exe 同级目录新建一个 `data` 文件夹，程序会自动读写同级 `data\stats.json`，方便整包带走。
+- 界面仅通过本机 `127.0.0.1:47816` 提供，不联网；WebView2 缓存位于 `%LOCALAPPDATA%\KeyboardMaster\webview`（不含统计数据）。
 - 首次启动会自动加入当前用户开机自启（`HKCU\...\Run`），关闭窗口不会停止后台统计。
 - Fn 键由键盘固件处理、系统无法收到，因此不计入统计。
 
