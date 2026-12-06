@@ -37,8 +37,9 @@ WINDOW_PROFILE = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / APP / 
 LAYOUTS = {"61", "68", "84", "87", "104"}
 FLUSH_SECONDS = 15
 STATIC = {"/": "index.html", "/index.html": "index.html",
+          "/icon.png": "icon.png", "/favicon.ico": "icon.png",
           "/fonts/source-serif-4-latin.woff2": "fonts/source-serif-4-latin.woff2"}
-MIME = {".html": "text/html; charset=utf-8", ".woff2": "font/woff2"}
+MIME = {".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png"}
 
 
 class Store:

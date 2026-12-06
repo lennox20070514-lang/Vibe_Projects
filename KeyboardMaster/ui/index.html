@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KeyboardMaster</title>
+<link rel="icon" type="image/png" href="icon.png">
 <style>
 @font-face{font-family:"Source Serif 4";font-weight:200 900;font-display:block;
   src:url(fonts/source-serif-4-latin.woff2) format("woff2");
@@ -30,7 +31,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* header */
 header{display:flex;align-items:center;justify-content:space-between;height:42px}
 .brand{display:flex;align-items:center;gap:12px}
-.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(180deg,#FDFBF8,#F3EDE3);
+  box-shadow:0 1px 2px rgba(74,52,30,.08),0 0 0 1px rgba(31,29,26,.07);display:grid;place-items:center}
 .brand h1{font-family:var(--title);font-size:22px;font-weight:600;letter-spacing:-.01em}
 .right{display:flex;align-items:center;gap:18px}
 .live{display:flex;align-items:center;gap:8px;color:var(--ink-2);font-size:15px;font-weight:500}
@@ -116,7 +118,18 @@ header{display:flex;align-items:center;justify-content:space-between;height:42px
   <header>
     <div class="brand">
       <div class="logo">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="#fff"><rect x="1" y="1" width="6" height="6" rx="1.6"/><rect x="9" y="1" width="6" height="6" rx="1.6" opacity=".55"/><rect x="1" y="9" width="6" height="6" rx="1.6" opacity=".55"/><rect x="9" y="9" width="6" height="6" rx="1.6" opacity=".55"/></svg>
+        <svg width="24" height="18" viewBox="0 0 24 18" fill="none">
+          <rect x="0" y="0" width="5" height="5" rx="1.3" fill="#E6DFD4"/>
+          <rect x="6.3" y="0" width="5" height="5" rx="1.3" fill="#E5926B"/>
+          <rect x="12.7" y="0" width="5" height="5" rx="1.3" fill="#D97757"/>
+          <rect x="19" y="0" width="5" height="5" rx="1.3" fill="#E6DFD4"/>
+          <rect x="0" y="6.5" width="7" height="5" rx="1.3" fill="#F4C8AE"/>
+          <rect x="8.3" y="6.5" width="5.4" height="5" rx="1.3" fill="#B04A26"/>
+          <rect x="15" y="6.5" width="9" height="5" rx="1.3" fill="#E5926B"/>
+          <rect x="0" y="13" width="5" height="5" rx="1.3" fill="#E6DFD4"/>
+          <rect x="6.3" y="13" width="11.4" height="5" rx="1.3" fill="#B04A26"/>
+          <rect x="19" y="13" width="5" height="5" rx="1.3" fill="#F4C8AE"/>
+        </svg>
       </div>
       <h1>KeyboardMaster</h1>
     </div>
