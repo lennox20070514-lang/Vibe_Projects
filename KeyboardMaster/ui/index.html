@@ -47,11 +47,12 @@ header{display:flex;align-items:center;gap:14px;height:38px;flex:none}
 .pill:hover{box-shadow:0 1px 2px rgba(74,52,30,.08),0 0 0 1px rgba(31,29,26,.12)}
 .pill svg{transition:transform .2s}
 .picker.open .pill svg{transform:rotate(180deg)}
-.menu{position:absolute;right:0;top:42px;min-width:140px;padding:6px;border-radius:14px;background:var(--card);z-index:20;
+.menu{position:absolute;right:0;top:42px;min-width:216px;padding:7px;border-radius:14px;background:var(--card);z-index:20;
+  display:grid;grid-template-columns:1fr 1fr;gap:3px;
   box-shadow:0 0 0 1px rgba(31,29,26,.05),0 16px 36px -10px rgba(74,52,30,.22);
   opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s}
 .picker.open .menu{opacity:1;transform:none;pointer-events:auto}
-.menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:9px;font-size:15px;font-weight:500}
+.menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:9px;font-size:14.5px;font-weight:500;white-space:nowrap}
 .menu button:hover{background:var(--bg)}
 .menu button.on{color:var(--accent-deep);font-weight:600}
 .menu button.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
@@ -203,19 +204,22 @@ window.addEventListener("pywebviewready", initNativeChrome);
 const VK = {Esc:27,"`":192,"-":189,"=":187,"[":219,"]":221,"\\":220,";":186,"'":222,",":188,".":190,"/":191,
   Tab:9,Caps:20,Enter:13,Backspace:8,LShift:160,RShift:161,LCtrl:162,RCtrl:163,LAlt:164,RAlt:165,LWin:91,RWin:92,
   Space:32,Menu:93,Del:46,Ins:45,Home:36,End:35,PgUp:33,PgDn:34,PrtSc:44,Scroll:145,Pause:19,
-  Left:37,Up:38,Right:39,Down:40,NumLock:144,"Num/":111,"Num*":106,"Num-":109,"Num+":107,NumEnter:108,"Num.":110};
+  Left:37,Up:38,Right:39,Down:40,NumLock:144,"Num/":111,"Num*":106,"Num-":109,"Num+":107,NumEnter:108,"Num.":110,
+  Mute:173,VolDn:174,VolUp:175,Calc:183};
 for (const c of "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ") VK[c] = c.charCodeAt(0);
 for (let i = 1; i <= 12; i++) VK["F" + i] = 111 + i;
 for (let i = 0; i <= 9; i++) VK["Num" + i] = 96 + i;
 
 const LABEL = {LShift:"Shift",RShift:"Shift",LCtrl:"Ctrl",RCtrl:"Ctrl",LAlt:"Alt",RAlt:"Alt",LWin:"Win",RWin:"Win",
-  Space:"",Left:"←",Right:"→",Up:"↑",Down:"↓",NumLock:"Num",NumEnter:"Enter",Scroll:"ScrLk"};
+  Space:"",Left:"←",Right:"→",Up:"↑",Down:"↓",NumLock:"Num",NumEnter:"Enter",Scroll:"ScrLk",
+  Mute:"Mute",VolDn:"Vol-",VolUp:"Vol+",Calc:"Calc"};
 const NAME = {LShift:"左 Shift",RShift:"右 Shift",LCtrl:"左 Ctrl",RCtrl:"右 Ctrl",LAlt:"左 Alt",RAlt:"右 Alt",
-  LWin:"左 Win",RWin:"右 Win",Space:"空格",Left:"←",Right:"→",Up:"↑",Down:"↓",NumEnter:"小键盘 Enter",Fn:"Fn"};
+  LWin:"左 Win",RWin:"右 Win",Space:"空格",Left:"←",Right:"→",Up:"↑",Down:"↓",NumEnter:"小键盘 Enter",Fn:"Fn",
+  Mute:"静音",VolDn:"音量 -",VolUp:"音量 +",Calc:"计算器"};
 const label = k => k in LABEL ? LABEL[k] : k.startsWith("Num") && k.length === 4 ? k.slice(3) : k;
 const nameOf = k => NAME[k] || (k.startsWith("Num") && k !== "NumLock" ? "小键盘 " + label(k) : label(k));
 
-/* ---------- layouts: every row has the same width, so the board is a clean rectangle ---------- */
+/* ---------- layouts: every row has the same width, so every board is a clean rectangle ---------- */
 const LAYOUTS = {
   "61": {rows:[
     "Esc 1 2 3 4 5 6 7 8 9 0 - = Backspace:2",
@@ -223,12 +227,25 @@ const LAYOUTS = {
     "Caps:1.75 A S D F G H J K L ; ' Enter:2.25",
     "LShift:2.25 Z X C V B N M , . / RShift:2.75",
     "LCtrl:1.25 LWin:1.25 LAlt:1.25 Space:6.25 RAlt:1.25 Fn:1.25 Menu:1.25 RCtrl:1.25"]},
+  "64": {rows:[
+    "Esc 1 2 3 4 5 6 7 8 9 0 - = Backspace:2",
+    "Tab:1.5 Q W E R T Y U I O P [ ] \\:1.5",
+    "Caps:1.75 A S D F G H J K L ; ' Enter:2.25",
+    "LShift:2 Z X C V B N M , . / RShift:1 Up Del",
+    "LCtrl:1.25 LWin:1.25 LAlt:1.25 Space:6.25 RAlt Fn Left Down Right"]},
   "68": {rows:[
     "Esc 1 2 3 4 5 6 7 8 9 0 - = Backspace:2 Ins",
     "Tab:1.5 Q W E R T Y U I O P [ ] \\:1.5 Del",
     "Caps:1.75 A S D F G H J K L ; ' Enter:2.25 PgUp",
     "LShift:2.25 Z X C V B N M , . / RShift:1.75 Up PgDn",
     "LCtrl:1.25 LWin:1.25 LAlt:1.25 Space:6.25 RAlt Fn RCtrl Left Down Right"]},
+  "82": {gaps:{1:.25}, rows:[
+    "Esc _:1 F1 F2 F3 F4 _:.5 F5 F6 F7 F8 _:.5 F9 F10 F11 F12 _:.25 Del",
+    "` 1 2 3 4 5 6 7 8 9 0 - = Backspace:2 _:.25 Home",
+    "Tab:1.5 Q W E R T Y U I O P [ ] \\:1.5 _:.25 PgUp",
+    "Caps:1.75 A S D F G H J K L ; ' Enter:2.25 _:.25 PgDn",
+    "LShift:2.25 Z X C V B N M , . / RShift:1.75 _:.25 Up End",
+    "LCtrl:1.25 LWin:1.25 LAlt:1.25 Space:6.25 RAlt Fn RCtrl _:.25 Left Down Right"]},
   "84": {gaps:{1:.25}, rows:[
     "Esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 PrtSc Ins Del",
     "` 1 2 3 4 5 6 7 8 9 0 - = Backspace:2 Home",
@@ -243,6 +260,20 @@ const LAYOUTS = {
     "Caps:1.75 A S D F G H J K L ; ' Enter:2.25",
     "LShift:2.25 Z X C V B N M , . / RShift:2.75 _:1.25 Up",
     "LCtrl:1.25 LWin:1.25 LAlt:1.25 Space:6.25 RAlt:1.25 RWin:1.25 Menu:1.25 RCtrl:1.25 _:.25 Left Down Right"]},
+  "98": {gaps:{1:.25}, rows:[
+    "Esc _:1 F1 F2 F3 F4 _:.5 F5 F6 F7 F8 _:.5 F9 F10 F11 F12 _:.5 Del Home PgUp PgDn",
+    "` 1 2 3 4 5 6 7 8 9 0 - = Backspace:2 _:.5 NumLock Num/ Num* Num-",
+    "Tab:1.5 Q W E R T Y U I O P [ ] \\:1.5 _:.5 Num7 Num8 Num9 Num+:1:2",
+    "Caps:1.75 A S D F G H J K L ; ' Enter:2.25 _:.5 Num4 Num5 Num6",
+    "LShift:2.25 Z X C V B N M , . / RShift:1.75 _:.25 Up _:.25 Num1 Num2 Num3 NumEnter:1:2",
+    "LCtrl:1.25 LWin:1.25 LAlt:1.25 Space:6.25 RAlt Fn RCtrl _:.25 Left Down Right _:.25 Num0 Num."]},
+  "100": {gaps:{1:.25}, rows:[
+    "Esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 PrtSc Del Home End PgUp PgDn",
+    "` 1 2 3 4 5 6 7 8 9 0 - = Backspace:2 NumLock Num/ Num* Num-",
+    "Tab:1.5 Q W E R T Y U I O P [ ] \\:1.5 Num7 Num8 Num9 Num+:1:2",
+    "Caps:1.75 A S D F G H J K L ; ' Enter:2.25 Num4 Num5 Num6",
+    "LShift:2.25 Z X C V B N M , . / RShift:1.75 Up Num1 Num2 Num3 NumEnter:1:2",
+    "LCtrl:1.25 LWin:1.25 LAlt:1.25 Space:6.25 RAlt Fn RCtrl Left Down Right Num0 Num."]},
   "104": {gaps:{1:.25}, rows:[
     "Esc _:1 F1 F2 F3 F4 _:.5 F5 F6 F7 F8 _:.5 F9 F10 F11 F12 _:.25 PrtSc Scroll Pause _:4.25",
     "` 1 2 3 4 5 6 7 8 9 0 - = Backspace:2 _:.25 Ins Home PgUp _:.25 NumLock Num/ Num* Num-",
@@ -250,8 +281,15 @@ const LAYOUTS = {
     "Caps:1.75 A S D F G H J K L ; ' Enter:2.25 _:3.5 Num4 Num5 Num6",
     "LShift:2.25 Z X C V B N M , . / RShift:2.75 _:1.25 Up _:1.25 Num1 Num2 Num3 NumEnter:1:2",
     "LCtrl:1.25 LWin:1.25 LAlt:1.25 Space:6.25 RAlt:1.25 RWin:1.25 Menu:1.25 RCtrl:1.25 _:.25 Left Down Right _:.25 Num0:2 Num."]},
+  "108": {gaps:{1:.25}, rows:[
+    "Esc _:1 F1 F2 F3 F4 _:.5 F5 F6 F7 F8 _:.5 F9 F10 F11 F12 _:.25 PrtSc Scroll Pause _:.25 Mute VolDn VolUp Calc",
+    "` 1 2 3 4 5 6 7 8 9 0 - = Backspace:2 _:.25 Ins Home PgUp _:.25 NumLock Num/ Num* Num-",
+    "Tab:1.5 Q W E R T Y U I O P [ ] \\:1.5 _:.25 Del End PgDn _:.25 Num7 Num8 Num9 Num+:1:2",
+    "Caps:1.75 A S D F G H J K L ; ' Enter:2.25 _:3.5 Num4 Num5 Num6",
+    "LShift:2.25 Z X C V B N M , . / RShift:2.75 _:1.25 Up _:1.25 Num1 Num2 Num3 NumEnter:1:2",
+    "LCtrl:1.25 LWin:1.25 LAlt:1.25 Space:6.25 RAlt:1.25 RWin:1.25 Menu:1.25 RCtrl:1.25 _:.25 Left Down Right _:.25 Num0:2 Num."]},
 };
-const ORDER = ["61", "68", "84", "87", "104"];
+const ORDER = ["61", "64", "68", "82", "84", "87", "98", "100", "104", "108"];
 
 function parseLayout(def) {
   const keys = []; let y = 0, W = 0, H = 0;

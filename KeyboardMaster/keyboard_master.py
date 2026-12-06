@@ -35,7 +35,7 @@ UI_DIR = BUNDLE_DIR / "ui"  # bundled inside the exe when packaged
 ICON_FILE = BUNDLE_DIR / "assets" / "icon.ico"
 USER_DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / APP
 WINDOW_PROFILE = USER_DATA_DIR / "webview"  # WebView2 cache, not stats
-LAYOUTS = {"61", "68", "84", "87", "104"}
+LAYOUTS = {"61", "64", "68", "82", "84", "87", "98", "100", "104", "108"}
 FLUSH_SECONDS = 15
 STATIC = {"/": "index.html", "/index.html": "index.html",
           "/icon.png": "icon.png", "/favicon.ico": "icon.png",
