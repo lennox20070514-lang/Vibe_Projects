@@ -1,64 +1,90 @@
-"""Generate assets/icon.ico (needs Pillow). Clean warm-minimal keyboard heatmap icon."""
+"""Generate assets/icon.ico & ui/icon.png (needs Pillow).
+Sculpted warm-cream PBT keycap with crisp concentric terracotta heat glow.
+"""
+import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
-# Palette matching ui/index.html
-COLD = (232, 226, 216)
-WARM1 = (244, 200, 174)
-WARM2 = (229, 146, 107)
-HOT = (217, 119, 87)
-DEEP = (176, 74, 38)
+S = 1024
 
-ROWS = [
-    [(1.0, COLD), (1.0, WARM2), (1.0, HOT), (1.0, COLD)],
-    [(1.3, WARM1), (1.0, DEEP), (1.7, WARM2)],
-    [(0.95, COLD), (2.1, DEEP), (0.95, WARM1)],
-]
+
+def squircle_mask(size: int, margin: int, radius: int) -> Image.Image:
+    m = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(m).rounded_rectangle((margin, margin, size - margin, size - margin), radius=radius, fill=255)
+    return m
+
+
+def vgrad(size: int, top: tuple[int, int, int], bot: tuple[int, int, int]) -> Image.Image:
+    img = Image.new("RGBA", (size, size))
+    d = ImageDraw.Draw(img)
+    for y in range(size):
+        t = y / (size - 1)
+        c = tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)) + (255,)
+        d.line([(0, y), (size, y)], fill=c)
+    return img
 
 
 def render() -> Image.Image:
-    s = 1024
-    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
 
-    # Warm cream squircle base with subtle vertical depth
-    bg_top, bg_bot = (253, 251, 248), (242, 236, 226)
-    grad = Image.new("RGBA", (s, s))
-    gd = ImageDraw.Draw(grad)
-    for y in range(s):
-        t = y / (s - 1)
-        c = tuple(int(bg_top[i] + (bg_bot[i] - bg_top[i]) * t) for i in range(3)) + (255,)
-        gd.line([(0, y), (s, y)], fill=c)
+    # Outer sculpted keycap skirt (warm stone-cream)
+    base = vgrad(S, (236, 229, 218), (212, 200, 184))
+    img.paste(base, (0, 0), squircle_mask(S, 44, 236))
+    ImageDraw.Draw(img).rounded_rectangle(
+        (44, 44, S - 44, S - 44), radius=236, outline=(198, 186, 170, 255), width=8
+    )
 
-    m, radius = 44, 224
-    mask = Image.new("L", (s, s), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((m, m, s - m, s - m), radius=radius, fill=255)
-    img.paste(grad, (0, 0), mask)
+    # Top face of the keycap (shifted slightly up for natural mechanical-key perspective)
+    tx1, ty1, tx2, ty2, tr = 136, 102, S - 136, S - 184, 174
+    top_mask = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(top_mask).rounded_rectangle((tx1, ty1, tx2, ty2), radius=tr, fill=255)
 
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((m, m, s - m, s - m), radius=radius, outline=(224, 216, 202, 255), width=14)
+    # Soft shadow under the top face onto the skirt
+    sh = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle((tx1, ty1 + 22, tx2, ty2 + 22), radius=tr, fill=(118, 76, 48, 54))
+    sh = sh.filter(ImageFilter.GaussianBlur(20))
+    img.alpha_composite(sh)
 
-    # 3-row mini keyboard heatmap (4 keys / staggered 3 keys / wide spacebar row)
-    w_total = 736
-    row_h, row_gap, col_gap = 158, 40, 36
-    h_total = row_h * 3 + row_gap * 2
-    x0 = (s - w_total) // 2
-    y0 = (s - h_total) // 2
+    # Concentric terracotta heat rings centered on the keycap face (crisp layered falloff)
+    hs = 512
+    small = Image.new("RGBA", (hs, hs))
+    spx = small.load()
+    scx, scy = (S / 2) / 2, ((ty1 + ty2) / 2) / 2
+    smax = ((tx2 - tx1) * 0.56) / 2
+    # Tighter transition bands give clean, subtly crisp concentric heat rings without harsh hard edges
+    stops = [
+        (0.00, (176, 62, 26)),
+        (0.18, (184, 68, 30)),
+        (0.28, (217, 114, 78)),
+        (0.45, (224, 126, 90)),
+        (0.56, (242, 180, 144)),
+        (0.72, (247, 204, 176)),
+        (0.84, (252, 238, 227)),
+        (1.00, (254, 250, 245)),
+    ]
+    for y in range(hs):
+        for x in range(hs):
+            t = min(1.0, math.hypot(x - scx, y - scy) / smax)
+            for i in range(1, len(stops)):
+                if t <= stops[i][0]:
+                    t0, c0 = stops[i - 1]
+                    t1, c1 = stops[i]
+                    f = (t - t0) / (t1 - t0)
+                    f = f * f * (3 - 2 * f)
+                    spx[x, y] = tuple(int(c0[k] + (c1[k] - c0[k]) * f) for k in range(3)) + (255,)
+                    break
 
-    for r_idx, row in enumerate(ROWS):
-        y = y0 + r_idx * (row_h + row_gap)
-        n = len(row)
-        usable = w_total - col_gap * (n - 1)
-        w_sum = sum(w for w, _ in row)
-        x = x0
-        for i, (w_ratio, col) in enumerate(row):
-            kw = round(usable * (w_ratio / w_sum)) if i < n - 1 else (x0 + w_total - x)
-            kr = 36
-            lip = tuple(max(0, int(c * 0.86)) for c in col) + (255,)
-            d.rounded_rectangle((x, y + 8, x + kw, y + row_h + 8), radius=kr, fill=(70, 40, 15, 22))
-            d.rounded_rectangle((x, y, x + kw, y + row_h), radius=kr, fill=lip)
-            d.rounded_rectangle((x, y, x + kw, y + row_h - 14), radius=kr, fill=col + (255,))
-            x += kw + col_gap
+    heat = small.resize((S, S), Image.Resampling.LANCZOS)
+    heat = heat.filter(ImageFilter.UnsharpMask(radius=14, percent=135, threshold=2))
+    img.paste(heat, (0, 0), top_mask)
+
+    # Subtle top specular highlight rim
+    rim = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(rim).rounded_rectangle(
+        (tx1 + 4, ty1 + 4, tx2 - 4, ty2 - 4), radius=tr - 4, outline=(255, 255, 255, 145), width=6
+    )
+    img.alpha_composite(rim)
     return img
 
 
@@ -69,8 +95,8 @@ def main() -> None:
     img = render()
     sizes = [16, 24, 32, 48, 64, 128, 256]
     img.save(ico, sizes=[(n, n) for n in sizes])
-    # Also save a crisp 64x64 PNG inside ui/ for browser/Edge app-window favicon
-    img.resize((64, 64), Image.Resampling.LANCZOS).save(root / "ui" / "icon.png")
+    # Crisp 128x128 PNG inside ui/ for both favicon and header brand icon
+    img.resize((128, 128), Image.Resampling.LANCZOS).save(root / "ui" / "icon.png")
     print("generated:", ico, "and ui/icon.png")
 
 
