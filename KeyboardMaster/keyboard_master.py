@@ -271,12 +271,52 @@ class Server(ThreadingHTTPServer):
 
 
 # ---------------------------------------------------------------- window & autostart
+def focus_existing_window() -> bool:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = [enum_proc, wintypes.LPARAM]
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.IsIconic.argtypes = [wintypes.HWND]
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    found: list[int] = []
+    title_buf = ctypes.create_unicode_buffer(128)
+    class_buf = ctypes.create_unicode_buffer(64)
+
+    def cb(hwnd, _lp):
+        if user32.IsWindowVisible(hwnd):
+            user32.GetClassNameW(hwnd, class_buf, 64)
+            if class_buf.value == "Chrome_WidgetWin_1":
+                user32.GetWindowTextW(hwnd, title_buf, 128)
+                t = title_buf.value
+                if t == APP or t.startswith(APP + " - "):
+                    found.append(hwnd)
+                    return False
+        return True
+
+    user32.EnumWindows(enum_proc(cb), 0)
+    if not found:
+        return False
+    hwnd = found[0]
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+    user32.SetForegroundWindow(hwnd)
+    return True
+
+
 def open_window() -> None:
+    if focus_existing_window():
+        return
     for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"), os.environ.get("LOCALAPPDATA")):
         exe = Path(base or "") / "Microsoft" / "Edge" / "Application" / "msedge.exe"
         if base and exe.exists():
-            subprocess.Popen([str(exe), f"--app={URL}", f"--user-data-dir={WINDOW_PROFILE}",
-                              "--window-size=1260,900", "--no-first-run", "--no-default-browser-check"])
+            subprocess.Popen([
+                str(exe), f"--app={URL}", f"--user-data-dir={WINDOW_PROFILE}",
+                "--window-size=1260,900", "--no-first-run", "--no-default-browser-check",
+                "--disable-extensions", "--disable-background-mode", "--new-window",
+            ])
             return
     webbrowser.open(URL)
 
