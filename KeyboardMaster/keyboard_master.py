@@ -17,8 +17,10 @@ import os
 import subprocess
 import sys
 import threading
+import time
 import urllib.request
 import webbrowser
+from collections import deque
 from ctypes import wintypes
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -110,63 +112,64 @@ class Store:
 STORE = Store()
 
 
-# ---------------------------------------------------------------- raw input listener
-RIM_TYPEKEYBOARD = 1
-RID_INPUT = 0x10000003
-RIDEV_INPUTSINK = 0x00000100
-WM_INPUT = 0x00FF
-RI_KEY_BREAK, RI_KEY_E0, RI_KEY_E1 = 0x01, 0x02, 0x04
-HWND_MESSAGE = wintypes.HWND(-3)
+# ---------------------------------------------------------------- low-level keyboard hook
+# WH_KEYBOARD_LL sees system shell shortcuts (Alt+Tab, Win+Tab, Alt+Esc) that Raw Input
+# (RIDEV_INPUTSINK) misses. The hook callback only pushes tuples onto a lock-free deque so
+# it returns in microseconds and never causes input lag or Windows LowLevelHooksTimeout.
+WH_KEYBOARD_LL = 13
+WM_KEYDOWN, WM_KEYUP = 0x0100, 0x0101
+WM_SYSKEYDOWN, WM_SYSKEYUP = 0x0104, 0x0105
+LLKHF_EXTENDED, LLKHF_INJECTED = 0x01, 0x10
+STALE_HOLD_SECONDS = 1.5  # recover if a KEYUP was lost while an elevated window took focus
 
-# Numpad keys with NumLock off arrive as navigation VKs without the E0 flag.
+# Numpad keys with NumLock off arrive as navigation VKs without the extended flag.
 NUMPAD_NAV = {0x2D: 0x60, 0x23: 0x61, 0x28: 0x62, 0x22: 0x63, 0x25: 0x64, 0x0C: 0x65,
               0x27: 0x66, 0x24: 0x67, 0x26: 0x68, 0x21: 0x69, 0x2E: 0x6E}
 
 LRESULT = ctypes.c_ssize_t
-WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+HOOKPROC = ctypes.WINFUNCTYPE(LRESULT, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
 
 
-class WNDCLASSW(ctypes.Structure):
-    _fields_ = [("style", wintypes.UINT), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int),
-                ("cbWndExtra", ctypes.c_int), ("hInstance", wintypes.HINSTANCE), ("hIcon", wintypes.HANDLE),
-                ("hCursor", wintypes.HANDLE), ("hbrBackground", wintypes.HANDLE),
-                ("lpszMenuName", wintypes.LPCWSTR), ("lpszClassName", wintypes.LPCWSTR)]
-
-
-class RAWINPUTDEVICE(ctypes.Structure):
-    _fields_ = [("usUsagePage", wintypes.USHORT), ("usUsage", wintypes.USHORT),
-                ("dwFlags", wintypes.DWORD), ("hwndTarget", wintypes.HWND)]
-
-
-class RAWINPUTHEADER(ctypes.Structure):
-    _fields_ = [("dwType", wintypes.DWORD), ("dwSize", wintypes.DWORD),
-                ("hDevice", wintypes.HANDLE), ("wParam", wintypes.WPARAM)]
-
-
-class RAWKEYBOARD(ctypes.Structure):
-    _fields_ = [("MakeCode", wintypes.USHORT), ("Flags", wintypes.USHORT), ("Reserved", wintypes.USHORT),
-                ("VKey", wintypes.USHORT), ("Message", wintypes.UINT), ("ExtraInformation", wintypes.ULONG)]
-
-
-class RAWINPUT_KB(ctypes.Structure):
-    _fields_ = [("header", RAWINPUTHEADER), ("keyboard", RAWKEYBOARD)]
+class KBDLLHOOKSTRUCT(ctypes.Structure):
+    _fields_ = [("vkCode", wintypes.DWORD), ("scanCode", wintypes.DWORD),
+                ("flags", wintypes.DWORD), ("time", wintypes.DWORD),
+                ("dwExtraInfo", ctypes.c_size_t)]
 
 
 def normalize(vk: int, scan: int, flags: int) -> int:
-    e0 = bool(flags & RI_KEY_E0)
-    if flags & RI_KEY_E1:
-        return 0x13  # Pause
+    ext = bool(flags & LLKHF_EXTENDED)
     if vk == 0x10:
         return 0xA1 if scan == 0x36 else 0xA0
     if vk == 0x11:
-        return 0xA3 if e0 else 0xA2
+        return 0xA3 if ext else 0xA2
     if vk == 0x12:
-        return 0xA5 if e0 else 0xA4
-    if vk == 0x0D and e0:
+        return 0xA5 if ext else 0xA4
+    if vk == 0x0D and ext:
         return 0x6C  # numpad Enter
-    if not e0 and vk in NUMPAD_NAV:
+    if not ext and vk in NUMPAD_NAV:
         return NUMPAD_NAV[vk]
     return vk
+
+
+class KeyTracker:
+    """Deduplicates OS auto-repeat while held and recovers from missed KEYUPs."""
+
+    def __init__(self, store: Store = STORE) -> None:
+        self.store = store
+        self.pressed: dict[int, float] = {}
+
+    def handle(self, vk: int, scan: int, flags: int, is_up: bool, now: float | None = None) -> None:
+        if vk == 0xFF or (flags & LLKHF_INJECTED):
+            return
+        code = normalize(vk, scan, flags)
+        if is_up:
+            self.pressed.pop(code, None)
+            return
+        ts = time.monotonic() if now is None else now
+        last = self.pressed.get(code)
+        if last is None or (ts - last) > STALE_HOLD_SECONDS:
+            self.store.add(code)
+        self.pressed[code] = ts
 
 
 def run_hook() -> None:
@@ -174,60 +177,48 @@ def run_hook() -> None:
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
     kernel32.GetModuleHandleW.restype = wintypes.HINSTANCE
-    user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-    user32.DefWindowProcW.restype = LRESULT
-    user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASSW)]
-    user32.RegisterClassW.restype = wintypes.ATOM
-    user32.CreateWindowExW.argtypes = [
-        wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
-        ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-        wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID,
-    ]
-    user32.CreateWindowExW.restype = wintypes.HWND
-    user32.RegisterRawInputDevices.argtypes = [ctypes.POINTER(RAWINPUTDEVICE), wintypes.UINT, wintypes.UINT]
-    user32.RegisterRawInputDevices.restype = wintypes.BOOL
-    user32.GetRawInputData.argtypes = [
-        wintypes.HANDLE, wintypes.UINT, ctypes.c_void_p, ctypes.POINTER(wintypes.UINT), wintypes.UINT,
-    ]
-    user32.GetRawInputData.restype = wintypes.UINT
+    user32.SetWindowsHookExW.argtypes = [ctypes.c_int, HOOKPROC, wintypes.HINSTANCE, wintypes.DWORD]
+    user32.SetWindowsHookExW.restype = wintypes.HHOOK
+    user32.CallNextHookEx.argtypes = [wintypes.HHOOK, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM]
+    user32.CallNextHookEx.restype = LRESULT
     user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
     user32.GetMessageW.restype = wintypes.BOOL
+    user32.TranslateMessage.argtypes = [ctypes.POINTER(wintypes.MSG)]
     user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
-    user32.DispatchMessageW.restype = LRESULT
 
-    pressed: set[int] = set()  # only to ignore auto-repeat while a key is held
-    raw = RAWINPUT_KB()
-    header_size = ctypes.sizeof(RAWINPUTHEADER)
+    events: deque[tuple[int, int, int, bool, float]] = deque()
+    wake = threading.Event()
+    tracker = KeyTracker(STORE)
 
-    def wndproc(hwnd, msg, wparam, lparam):
-        if msg == WM_INPUT:
-            size = wintypes.UINT(ctypes.sizeof(raw))
-            res = user32.GetRawInputData(
-                wintypes.HANDLE(lparam), RID_INPUT, ctypes.byref(raw), ctypes.byref(size), header_size
-            )
-            if res != 0xFFFFFFFF and raw.header.dwType == RIM_TYPEKEYBOARD and raw.header.hDevice:
-                kb = raw.keyboard
-                if kb.VKey != 0xFF:
-                    vk = normalize(kb.VKey, kb.MakeCode, kb.Flags)
-                    if kb.Flags & RI_KEY_BREAK:
-                        pressed.discard(vk)
-                    elif vk not in pressed:
-                        pressed.add(vk)
-                        STORE.add(vk)
-        return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
+    def consumer() -> None:
+        while True:
+            wake.wait()
+            wake.clear()
+            while events:
+                tracker.handle(*events.popleft())
 
-    cb = WNDPROC(wndproc)
-    hinst = kernel32.GetModuleHandleW(None)
-    wc = WNDCLASSW(lpfnWndProc=cb, hInstance=hinst, lpszClassName="KeyboardMasterRawInput")
-    user32.RegisterClassW(ctypes.byref(wc))
-    hwnd = user32.CreateWindowExW(0, wc.lpszClassName, "", 0, 0, 0, 0, 0, HWND_MESSAGE, None, hinst, None)
-    if not hwnd:
-        return
-    rid = RAWINPUTDEVICE(1, 6, RIDEV_INPUTSINK, hwnd)  # Generic Desktop / Keyboard, background sink
-    if not user32.RegisterRawInputDevices(ctypes.byref(rid), 1, ctypes.sizeof(rid)):
+    threading.Thread(target=consumer, daemon=True).start()
+
+    def proc(code: int, msg: int, lparam: int) -> int:
+        if code == 0 and msg in (WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP):
+            info = ctypes.cast(lparam, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
+            if not (info.flags & LLKHF_INJECTED):
+                events.append((
+                    int(info.vkCode),
+                    int(info.scanCode),
+                    int(info.flags),
+                    msg in (WM_KEYUP, WM_SYSKEYUP),
+                    time.monotonic(),
+                ))
+                wake.set()
+        return user32.CallNextHookEx(None, code, msg, lparam)
+
+    cb = HOOKPROC(proc)
+    if not user32.SetWindowsHookExW(WH_KEYBOARD_LL, cb, kernel32.GetModuleHandleW(None), 0):
         return
     msg = wintypes.MSG()
     while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+        user32.TranslateMessage(ctypes.byref(msg))
         user32.DispatchMessageW(ctypes.byref(msg))
 
 

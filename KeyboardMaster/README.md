@@ -34,7 +34,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 ## 隐私与存储
 
-- 使用 Windows Raw Input (`RIDEV_INPUTSINK`) 被动接收硬件按键事件，零输入延迟，过滤软件模拟按键。
+- 使用 Windows 低级键盘钩子（`WH_KEYBOARD_LL`）配合无锁队列被动计数，支持 `Alt+Tab`、`Win+Tab` 等系统组合键，零输入延迟，自动过滤软件模拟按键。
 - 只保存「每天每个按键被按下的次数」和每日总次数；**不记录**输入内容、按键顺序、时间戳或窗口信息。
 - 数据存储支持双模式自动识别（一年仅几十 KB，每 15 秒及退出时写入）：
   - **默认模式**：保存在 `%LOCALAPPDATA%\KeyboardMaster\stats.json`，移动或更新 exe 不会丢数据，也不会在桌面产生额外文件夹。
@@ -45,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 ## 文件结构
 
-- `keyboard_master.py`：Raw Input 键盘统计、数据持久化、本机 HTTP 服务、开机自启
+- `keyboard_master.py`：低级键盘监听、数据持久化、本机 HTTP 服务、开机自启
 - `KeyboardMaster.pyw`：无控制台双击启动入口
 - `ui/index.html`：单文件极简前端界面（无框架）
 - `ui/fonts/`：Source Serif 4 可变字体（120 KB）
