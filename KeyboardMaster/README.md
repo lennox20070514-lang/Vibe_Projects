@@ -4,9 +4,9 @@
 
 ## 使用
 
-### 直接运行 exe
+### 直接运行 exe（免装 Python）
 
-运行打包后的 `dist\KeyboardMaster.exe`（可单独放到任意目录双击使用；首次运行如遇到 Windows SmartScreen 提示，点「更多信息 → 仍要运行」即可）：
+直接下载 **[KeyboardMaster.exe](dist/KeyboardMaster.exe)**（约 12.8 MB，可单独放到任意目录双击使用；首次运行如遇到 Windows SmartScreen 提示，点「更多信息 → 仍要运行」即可）：
 
 ```powershell
 .\KeyboardMaster.exe               # 启动后台统计并打开界面；已在运行时只打开界面

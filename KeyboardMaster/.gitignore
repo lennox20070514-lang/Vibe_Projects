@@ -4,5 +4,6 @@ __pycache__/
 venv/
 data/
 build/
-dist/
+dist/*
+!dist/KeyboardMaster.exe
 *.spec
